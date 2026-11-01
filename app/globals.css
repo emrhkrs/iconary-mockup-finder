@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Explicit sources: automatic detection missed route-group folders like app/(site). */
+@source "../app";
+@source "../components";
+@source "../lib";
+
 /* ICONARY design tokens — refined neutrals; imagery carries the color. */
 @theme {
   --color-paper: #f7f5f1;
