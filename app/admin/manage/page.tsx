@@ -957,14 +957,6 @@ export default function ManagePage() {
   }
 
   async function loadOptions() {
-    if (!data.password) {
-      setMessage({
-        type: "error",
-        text: "Enter admin password first.",
-      });
-      return;
-    }
-
     setOptionsLoading(true);
     setMessage(null);
 
@@ -1055,14 +1047,6 @@ export default function ManagePage() {
   }
 
   async function loadMockups() {
-    if (!data.password) {
-      setMessage({
-        type: "error",
-        text: "Enter admin password first.",
-      });
-      return;
-    }
-
     setManageLoading(true);
     setMessage(null);
 
@@ -1238,7 +1222,7 @@ export default function ManagePage() {
               label="Admin Password"
               value={data.password}
               onChange={(value) => update("password", value)}
-              placeholder="Enter admin password"
+              placeholder="Not needed when signed in as admin"
               type="password"
             />
 

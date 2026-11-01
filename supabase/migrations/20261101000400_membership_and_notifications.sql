@@ -43,7 +43,7 @@ exception when duplicate_object then null; end $$;
 
 create table if not exists public.membership_grants (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,   -- profiles.id = auth.users.id
   plan_id bigint not null references public.membership_plans (id),
   status text not null default 'active' check (status in ('active', 'suspended', 'revoked')),
   starts_at timestamptz not null,

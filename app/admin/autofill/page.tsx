@@ -135,14 +135,6 @@ export default function AutoFillPage() {
   }
 
   async function loadOptions() {
-    if (!data.password) {
-      setMessage({
-        type: "error",
-        text: "Enter admin password first.",
-      });
-      return;
-    }
-
     setOptionsLoading(true);
     setMessage(null);
 
@@ -181,7 +173,6 @@ export default function AutoFillPage() {
 
     try {
       if (
-        data.password &&
         options.productTypes.length === 0 &&
         !optionsLoading
       ) {
@@ -317,7 +308,7 @@ export default function AutoFillPage() {
               label="Admin Password"
               value={data.password}
               onChange={(value) => update("password", value)}
-              placeholder="Enter admin password"
+              placeholder="Not needed when signed in as admin"
             />
 
             <Field

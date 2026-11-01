@@ -24,3 +24,15 @@ describe("catalog helpers", () => {
     expect(formatInZone("2026-12-10T14:00:00Z", "America/New_York")).toBe("Dec 10, 2026, 09:00 EST");
   });
 });
+
+import { zonedLocalToUtc } from "@/lib/format";
+describe("zonedLocalToUtc", () => {
+  it("interprets admin-entered times in the business timezone", () => {
+    expect(zonedLocalToUtc("2026-11-10T14:00", "UTC")?.toISOString()).toBe("2026-11-10T14:00:00.000Z");
+    expect(zonedLocalToUtc("2026-11-10T09:00", "America/New_York")?.toISOString()).toBe("2026-11-10T14:00:00.000Z");
+    expect(zonedLocalToUtc("2026-07-10T09:00", "America/New_York")?.toISOString()).toBe("2026-07-10T13:00:00.000Z");
+    expect(zonedLocalToUtc("2026-11-10T12:00", "Europe/Istanbul")?.toISOString()).toBe("2026-11-10T09:00:00.000Z");
+    expect(zonedLocalToUtc("2026-11-10", "UTC")?.toISOString()).toBe("2026-11-10T00:00:00.000Z");
+    expect(zonedLocalToUtc("garbage", "UTC")).toBeNull();
+  });
+});

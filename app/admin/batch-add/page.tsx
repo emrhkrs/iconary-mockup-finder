@@ -578,14 +578,6 @@ export default function BatchAddPage() {
   }
 
   async function loadOptions() {
-    if (!batch.password) {
-      setMessage({
-        type: "error",
-        text: "Enter admin password first.",
-      });
-      return;
-    }
-
     setOptionsLoading(true);
     setMessage(null);
 
@@ -734,7 +726,7 @@ export default function BatchAddPage() {
               label="Admin Password"
               value={batch.password}
               onChange={(value) => updateBatch("password", value)}
-              placeholder="Enter admin password"
+              placeholder="Not needed when signed in as admin"
               type="password"
             />
 

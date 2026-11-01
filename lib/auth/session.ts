@@ -20,8 +20,9 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await userDb();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
-  const { data: profile } = await adminDb()
+  const { data: profile, error: profileError } = await adminDb()
     .from("profiles").select("role, display_name").eq("id", data.user.id).maybeSingle();
+  if (profileError) throw profileError;
   return {
     id: data.user.id,
     email: data.user.email ?? "",

@@ -24,11 +24,12 @@ export async function GET(request: NextRequest) {
       page: Number(sp.get("page")) || 1,
       pageSize: Number(sp.get("pageSize")) || 24,
     });
+    const { items, ...meta } = result;
     return NextResponse.json(
       {
         ok: true,
-        ...result,
-        mockups: result.items.map((m) => ({
+        ...meta,
+        mockups: items.map((m) => ({
           id: m.id,
           fileNumber: m.file_number,
           title: m.title,

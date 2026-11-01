@@ -44,7 +44,7 @@ describe("Etsy purchase claims (brief §20 #1–10)", () => {
     await db.query("rollback to savepoint s");
     const row = await one<{ status: string }>(db, "select status from purchase_claims where id=$1", [claim]);
     expect(row.status).toBe("pending");
-    const n = await one<{ n: string }>(db, "select count(*) n from entitlements");
+    const n = await one<{ n: string }>(db, "select count(*) n from entitlements where claim_id=$1", [claim]);
     expect(Number(n.n)).toBe(0);
     expect(c).toBeTruthy();
   });

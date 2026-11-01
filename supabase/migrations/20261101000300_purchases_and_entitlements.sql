@@ -111,7 +111,7 @@ revoke all on public.guest_access_grants from anon, authenticated;
 create table if not exists public.purchase_claims (
   id uuid primary key default gen_random_uuid(),
   receipt_id text not null check (receipt_id ~ '^[0-9]{5,}$'),
-  claimant_user_id uuid references auth.users (id) on delete set null,
+  claimant_user_id uuid references public.profiles (id) on delete set null,   -- profiles.id = auth.users.id
   guest_email text check (guest_email is null or guest_email = lower(trim(guest_email))),
   guest_grant_id uuid references public.guest_access_grants (id) on delete set null,
   email_verified_at timestamptz,
