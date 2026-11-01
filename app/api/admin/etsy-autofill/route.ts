@@ -1,4 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/auth/session";
+import { handleApiError } from "@/lib/http";
+
+function isEtsyUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && (url.hostname === "etsy.com" || url.hostname.endsWith(".etsy.com"));
+  } catch {
+    return false;
+  }
+}
 
 function cleanText(value: unknown) {
   return String(value || "")
@@ -318,18 +329,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
-    if (!process.env.ADMIN_PASSWORD) {
-      return NextResponse.json(
-        { ok: false, message: "ADMIN_PASSWORD is missing." },
-        { status: 500 }
-      );
-    }
-
-    if (body.password !== process.env.ADMIN_PASSWORD) {
-      return NextResponse.json(
-        { ok: false, message: "Invalid admin password." },
-        { status: 401 }
-      );
+    try {
+      await requireAdminApi(body.password);
+    } catch (error) {
+      return handleApiError(error);
     }
 
     const etsyUrl = cleanText(body.etsyUrl);
@@ -348,6 +351,7 @@ export async function POST(request: NextRequest) {
     let previewImage = "";
 
     try {
+      if (!isEtsyUrl(etsyUrl)) throw new Error("not an etsy url");
       const response = await fetch(etsyUrl, {
         headers: {
           "User-Agent":

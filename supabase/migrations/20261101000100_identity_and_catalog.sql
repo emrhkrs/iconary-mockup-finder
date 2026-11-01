@@ -109,12 +109,12 @@ create index if not exists mockups_status_idx on public.mockups (status);
 create index if not exists mockups_file_number_idx on public.mockups (lower(file_number));
 create index if not exists mockups_etsy_listing_idx on public.mockups (etsy_listing_id);
 create index if not exists mockups_garment_idx on public.mockups (garment_model_id);
-create index if not exists mockups_search_trgm on public.mockups using gin (
-  (coalesce(title,'') || ' ' || coalesce(file_number,'') || ' ' || coalesce(brand,'') || ' ' ||
-   coalesce(color,'') || ' ' || coalesce(product_type,'') || ' ' || coalesce(collection,'') || ' ' ||
-   coalesce(style_tags,'') || ' ' || coalesce(view,'') || ' ' || coalesce(model_type,'') || ' ' ||
-   coalesce(season,'')) extensions.gin_trgm_ops
-);
+alter table public.mockups add column if not exists search_text text generated always as (lower(
+  coalesce(title,'') || ' ' || coalesce(file_number,'') || ' ' || coalesce(brand,'') || ' ' ||
+  coalesce(color,'') || ' ' || coalesce(product_type,'') || ' ' || coalesce(collection,'') || ' ' ||
+  coalesce(style_tags,'') || ' ' || coalesce(view,'') || ' ' || coalesce(model_type,'') || ' ' ||
+  coalesce(season,'') || ' ' || coalesce(etsy_listing_id,''))) stored;
+create index if not exists mockups_search_trgm on public.mockups using gin (search_text extensions.gin_trgm_ops);
 
 -- Backfill garment model from file-number suffix (non-destructive: only where null).
 update public.mockups m set garment_model_id = g.id
@@ -158,8 +158,28 @@ create policy mockups_public_read on public.mockups for select using (status = '
 revoke all on public.mockups from anon, authenticated;
 grant select (id, file_number, title, product_type, brand, color, model_type, view, style_tags,
   season, collection, etsy_listing_id, preview_image, created_at, garment_model_id, status,
-  is_membership_eligible, is_lifetime_eligible, studio_status, scene_type, orientation, updated_at)
+  is_membership_eligible, is_lifetime_eligible, studio_status, scene_type, orientation, updated_at, search_text)
   on public.mockups to anon, authenticated;
+
+-- Filter options with counts for the public catalog (active mockups only).
+create or replace function public.catalog_facets()
+returns jsonb language sql stable security definer set search_path = public as $$
+  with a as (select * from public.mockups where status = 'active')
+  select jsonb_build_object(
+    'brand', (select coalesce(jsonb_agg(jsonb_build_object('value', v, 'count', n) order by n desc), '[]') from (select brand v, count(*) n from a where coalesce(brand,'') <> '' group by brand) x),
+    'product_type', (select coalesce(jsonb_agg(jsonb_build_object('value', v, 'count', n) order by n desc), '[]') from (select product_type v, count(*) n from a where coalesce(product_type,'') <> '' group by product_type) x),
+    'color', (select coalesce(jsonb_agg(jsonb_build_object('value', v, 'count', n) order by v), '[]') from (select color v, count(*) n from a where coalesce(color,'') <> '' group by color) x),
+    'model_type', (select coalesce(jsonb_agg(jsonb_build_object('value', v, 'count', n) order by n desc), '[]') from (select model_type v, count(*) n from a where coalesce(model_type,'') <> '' group by model_type) x),
+    'view', (select coalesce(jsonb_agg(jsonb_build_object('value', v, 'count', n) order by n desc), '[]') from (select view v, count(*) n from a where coalesce(view,'') <> '' group by view) x),
+    'season', (select coalesce(jsonb_agg(jsonb_build_object('value', v, 'count', n) order by n desc), '[]') from (select season v, count(*) n from a where coalesce(season,'') <> '' group by season) x),
+    'scene_type', (select coalesce(jsonb_agg(jsonb_build_object('value', v, 'count', n) order by n desc), '[]') from (select scene_type v, count(*) n from a where coalesce(scene_type,'') <> '' group by scene_type) x),
+    'garment', (select coalesce(jsonb_agg(jsonb_build_object('value', g.code, 'label', g.name, 'count', n) order by g.sort_order), '[]')
+                from (select garment_model_id, count(*) n from a where garment_model_id is not null group by garment_model_id) x
+                join public.garment_models g on g.id = x.garment_model_id),
+    'total', (select count(*) from a)
+  );
+$$;
+grant execute on function public.catalog_facets() to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Bundles

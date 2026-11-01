@@ -29,7 +29,8 @@ drop table if exists
 
 drop function if exists
   public.my_feature_allowances(), public.my_mockup_access(bigint),
-  public.feature_allowances(uuid, uuid), public.accessible_mockup_ids(uuid, uuid),
+  public.feature_allowances(uuid, uuid), public.mockup_access_reasons(bigint[], uuid, uuid),
+  public.accessible_mockup_ids(uuid, uuid),
   public.bundle_access_reason(bigint, uuid, uuid), public.can_access_mockup(bigint, uuid, uuid),
   public.mockup_access_reason(bigint, uuid, uuid), public.has_lifetime(uuid, uuid),
   public.sync_studio_status(), public.due_membership_notifications(timestamptz),
@@ -41,7 +42,7 @@ drop function if exists
   public.grant_claim_items(uuid, uuid), public.rate_limit_hit(text, int, int),
   public.mockups_apply_bundle_rules(), public.refresh_rule_bundle(bigint),
   public.mockup_matches_rule(public.mockups, jsonb), public.mockups_infer_garment(),
-  public.touch_updated_at(), public.is_admin(uuid), public.handle_new_user()
+  public.touch_updated_at(), public.catalog_facets(), public.is_admin(uuid), public.handle_new_user()
   cascade;
 
 -- Storage buckets ('designs', 'templates', 'masters') are NOT removed here: Supabase forbids direct
@@ -52,7 +53,7 @@ drop function if exists
 --   drop column if exists garment_model_id, drop column if exists status,
 --   drop column if exists is_membership_eligible, drop column if exists is_lifetime_eligible,
 --   drop column if exists studio_status, drop column if exists scene_type,
---   drop column if exists orientation, drop column if exists master_path, drop column if exists updated_at;
+--   drop column if exists orientation, drop column if exists search_text, drop column if exists master_path, drop column if exists updated_at;
 -- drop table if exists public.garment_colors, public.garment_models cascade;
 
 commit;

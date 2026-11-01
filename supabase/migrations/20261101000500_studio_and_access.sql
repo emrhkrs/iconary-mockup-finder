@@ -231,6 +231,15 @@ language sql stable security definer set search_path = public as $$
     where mockup_id not in (select mockup_id from purchased) and mockup_id not in (select mockup_id from lifetime);
 $$;
 
+-- Access reasons for a specific page of mockups (efficient for grids).
+create or replace function public.mockup_access_reasons(p_ids bigint[], p_user uuid default null, p_guest uuid default null)
+returns table (mockup_id bigint, reason text)
+language sql stable security definer set search_path = public as $$
+  select id, public.mockup_access_reason(id, p_user, p_guest)
+  from unnest(p_ids) as id
+  where p_user is not null or p_guest is not null;
+$$;
+
 -- Feature allowances (Studio Pro, batch size, project limit).
 create or replace function public.feature_allowances(p_user uuid default null, p_guest uuid default null)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -272,6 +281,7 @@ revoke execute on function public.mockup_access_reason(bigint, uuid, uuid) from 
 revoke execute on function public.can_access_mockup(bigint, uuid, uuid) from anon, authenticated, public;
 revoke execute on function public.bundle_access_reason(bigint, uuid, uuid) from anon, authenticated, public;
 revoke execute on function public.accessible_mockup_ids(uuid, uuid) from anon, authenticated, public;
+revoke execute on function public.mockup_access_reasons(bigint[], uuid, uuid) from anon, authenticated, public;
 revoke execute on function public.feature_allowances(uuid, uuid) from anon, authenticated, public;
 revoke execute on function public.has_active_membership(uuid, timestamptz) from anon, authenticated, public;
 revoke execute on function public.membership_current_end(uuid) from anon, authenticated, public;

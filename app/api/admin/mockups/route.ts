@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { requireAdminApi, type AdminActor } from "@/lib/auth/session";
+import { handleApiError } from "@/lib/http";
+import { audit } from "@/lib/audit";
 
 type AdminMockupInput = {
   id?: number;
@@ -20,33 +23,18 @@ type AdminMockupInput = {
   driveLink?: string;
 };
 
-type AuthResult =
-  | { ok: true }
-  | { ok: false; response: NextResponse };
-
-function checkPassword(password?: string | null): AuthResult {
-  if (!process.env.ADMIN_PASSWORD) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { ok: false, message: "ADMIN_PASSWORD is missing." },
-        { status: 500 }
-      ),
-    };
+async function checkPassword(password?: string | null): Promise<AuthResult> {
+  try {
+    const actor = await requireAdminApi(password);
+    return { ok: true, actor };
+  } catch (error) {
+    return { ok: false, response: handleApiError(error) };
   }
-
-  if (password !== process.env.ADMIN_PASSWORD) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { ok: false, message: "Invalid admin password." },
-        { status: 401 }
-      ),
-    };
-  }
-
-  return { ok: true };
 }
+
+type AuthResult =
+  | { ok: true; actor: AdminActor }
+  | { ok: false; response: NextResponse };
 
 function cleanText(value: unknown) {
   return String(value || "").replace(/\s+/g, " ").trim();
@@ -241,7 +229,7 @@ function generateStyleTags(item: {
   return [...new Set(tags)].join(", ");
 }
 
-function mapMockup(item: any) {
+function mapMockup(item: Record<string, unknown>) {
   return {
     id: item.id,
     fileNumber: item.file_number,
@@ -327,7 +315,7 @@ function prepareMockup(body: AdminMockupInput) {
 
 export async function GET(request: NextRequest) {
   const password = request.headers.get("x-admin-password");
-  const auth = checkPassword(password);
+  const auth = await checkPassword(password);
 
   if (!auth.ok) {
     return auth.response;
@@ -363,7 +351,6 @@ export async function GET(request: NextRequest) {
       {
         ok: false,
         message: "Failed to load mockups",
-        error: error.message,
       },
       { status: 500 }
     );
@@ -378,7 +365,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as AdminMockupInput;
-    const auth = checkPassword(body.password);
+    const auth = await checkPassword(body.password);
 
     if (!auth.ok) {
       return auth.response;
@@ -431,7 +418,6 @@ export async function POST(request: NextRequest) {
         {
           ok: false,
           message: "Failed to add mockup",
-          error: error.message,
         },
         { status: 500 }
       );
@@ -456,7 +442,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const body = (await request.json()) as AdminMockupInput;
-    const auth = checkPassword(body.password);
+    const auth = await checkPassword(body.password);
 
     if (!auth.ok) {
       return auth.response;
@@ -522,7 +508,6 @@ export async function PATCH(request: NextRequest) {
         {
           ok: false,
           message: "Failed to update mockup",
-          error: error.message,
         },
         { status: 500 }
       );
@@ -547,7 +532,7 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const body = (await request.json()) as AdminMockupInput;
-    const auth = checkPassword(body.password);
+    const auth = await checkPassword(body.password);
 
     if (!auth.ok) {
       return auth.response;
@@ -563,25 +548,44 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const { error } = await supabaseAdmin
-      .from("mockups")
-      .delete()
-      .eq("id", body.id);
+    // Archive by default: purchased mockups must stay available to their buyers.
+    // Permanent deletion only when explicitly requested AND nothing references the mockup.
+    const permanent = Boolean((body as { permanent?: boolean }).permanent);
+    if (permanent) {
+      const [{ count: ent }, { count: bun }] = await Promise.all([
+        supabaseAdmin.from("entitlements").select("id", { count: "exact", head: true }).eq("mockup_id", body.id),
+        supabaseAdmin.from("bundle_items").select("mockup_id", { count: "exact", head: true }).eq("mockup_id", body.id),
+      ]);
+      if ((ent ?? 0) > 0 || (bun ?? 0) > 0) {
+        return NextResponse.json(
+          { ok: false, message: "This mockup belongs to a bundle or a customer purchase. Archive it instead." },
+          { status: 409 }
+        );
+      }
+    }
+
+    const { error } = permanent
+      ? await supabaseAdmin.from("mockups").delete().eq("id", body.id)
+      : await supabaseAdmin.from("mockups").update({ status: "archived" }).eq("id", body.id);
 
     if (error) {
       return NextResponse.json(
         {
           ok: false,
           message: "Failed to delete mockup",
-          error: error.message,
         },
         { status: 500 }
       );
     }
 
+    await audit({
+      actorId: auth.actor.id, actorLabel: auth.actor.label,
+      action: permanent ? "mockup.delete" : "mockup.archive", targetType: "mockup", targetId: body.id,
+    });
+
     return NextResponse.json({
       ok: true,
-      message: "Mockup deleted successfully",
+      message: "Mockup archived. Customers who bought it keep access.",
     });
   } catch (error) {
     return NextResponse.json(

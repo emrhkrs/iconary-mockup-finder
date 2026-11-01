@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { requireAdminApi } from "@/lib/auth/session";
+import { handleApiError } from "@/lib/http";
 
 const fallbackOptions = {
   productTypes: [
@@ -89,30 +91,11 @@ function mergeOptions(fallback: string[], dynamic: string[]) {
   return uniqueSorted([...fallback, ...dynamic]);
 }
 
-function checkPassword(password?: string | null) {
-  if (!process.env.ADMIN_PASSWORD) {
-    return NextResponse.json(
-      { ok: false, message: "ADMIN_PASSWORD is missing." },
-      { status: 500 }
-    );
-  }
-
-  if (password !== process.env.ADMIN_PASSWORD) {
-    return NextResponse.json(
-      { ok: false, message: "Invalid admin password." },
-      { status: 401 }
-    );
-  }
-
-  return null;
-}
-
 export async function GET(request: NextRequest) {
-  const password = request.headers.get("x-admin-password");
-  const authError = checkPassword(password);
-
-  if (authError) {
-    return authError;
+  try {
+    await requireAdminApi(request.headers.get("x-admin-password"));
+  } catch (error) {
+    return handleApiError(error);
   }
 
   const { data, error } = await supabaseAdmin
@@ -127,7 +110,6 @@ export async function GET(request: NextRequest) {
       {
         ok: false,
         message: "Failed to load admin options.",
-        error: error.message,
       },
       { status: 500 }
     );
