@@ -4,6 +4,7 @@
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
+import sharp from "sharp";
 
 const env = Object.fromEntries(
   readFileSync(new URL("../.env.local", import.meta.url), "utf8")
@@ -67,6 +68,7 @@ async function main() {
   await db.connect();
   mkdirSync(new URL("../public/dev-seed/", import.meta.url), { recursive: true });
 
+  await db.query("truncate public.studio_exports, public.studio_projects, public.designs, public.studio_templates restart identity cascade");
   await db.query("truncate public.bundle_items, public.etsy_listings, public.entitlements, public.purchase_claims, public.etsy_receipt_items, public.etsy_receipts, public.guest_magic_links, public.guest_access_grants, public.membership_grants, public.membership_events, public.notification_log, public.analytics_events, public.audit_log restart identity cascade");
   await db.query("delete from public.bundles");
   await db.query("delete from public.mockups");
@@ -146,6 +148,32 @@ async function main() {
   // member has an active monthly membership
   await db.query("select public.activate_membership($1, (select id from membership_plans where slug='monthly'), $2, 'activate', now() - interval '3 days', 'etsy', 'ETSY-ORDER-1001')", [member, adminId]);
 
+  // Studio templates: rasterize the seed photos and define a chest print area (rotated for flat lays).
+  const { data: tm } = await admin.from("mockups").select("id, file_number, view, preview_image").or("file_number.like.%.c1717,file_number.like.%.3001,file_number.like.%.18000").in("view", ["Front View", "Back View", "Flat Lay"]);
+  let templates = 0;
+  for (const m of tm ?? []) {
+    const svg = readFileSync(new URL(`../public${m.preview_image}`, import.meta.url));
+    const full = await sharp(svg, { density: 288 }).resize(1600, 2000).flatten({ background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer();
+    const preview = await sharp(full).resize(1000).jpeg({ quality: 86 }).toBuffer();
+    const sweat = m.file_number.endsWith(".18000");
+    let quad = [[290, 330], [510, 330], [510, sweat ? 580 : 600], [290, sweat ? 580 : 600]];
+    if (m.view === "Flat Lay") {
+      const a = (-4 * Math.PI) / 180, cx = 400, cy = 500;
+      quad = quad.map(([x, y]) => [cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)]);
+    }
+    const code = m.file_number.split(".").pop();
+    const group = `${code}-${m.view === "Back View" ? "back" : "front"}`;
+    const spec = { version: 1, base: { width: 1600, height: 2000 }, printArea: { quad: quad.map(([x, y]) => [x / 800, y / 1000]) },
+      shading: { strength: 0.9, highlights: 0.35 }, displacement: { strength: 5 }, inkOpacity: 0.96, placementGroup: group, hasMask: false };
+    const r = await db.query("insert into studio_templates (mockup_id, status, spec, placement_group) values ($1,'draft',$2,$3) returning id", [m.id, spec, group]);
+    const id = r.rows[0].id;
+    await admin.storage.from("templates").upload(`${id}/base.jpg`, full, { contentType: "image/jpeg", upsert: true });
+    await admin.storage.from("templates").upload(`${id}/preview.jpg`, preview, { contentType: "image/jpeg", upsert: true });
+    await db.query("update studio_templates set base_path=$2, preview_path=$3, status='published' where id=$1", [id, `${id}/base.jpg`, `${id}/preview.jpg`]);
+    templates++;
+  }
+
+  console.log(`Seeded ${templates} Studio templates.`);
   console.log(`Seeded ${i} mockups, ${bundles.length} bundles. Accounts: admin@ buyer@ member@ free@iconary.test / iconary-dev-123`);
   await db.end();
 }

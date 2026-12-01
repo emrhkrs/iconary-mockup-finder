@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
-    "test:e2e": "node tests/e2e/run.mjs",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/run.mjs tests/e2e/studio.mjs",
     "db:reset": "supabase db reset"
   },
   "dependencies": {
@@ -21,6 +21,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "server-only": "^0.0.1",
+    "sharp": "^0.34.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 const GROUPS: [string, [string, string][]][] = [
   ["", [["/admin", "Overview"]]],
   ["Customers", [["/admin/claims", "Etsy orders & access"], ["/admin/customers", "Customers"], ["/admin/memberships", "Memberships"]]],
-  ["Catalog", [["/admin/manage", "Mockups"], ["/admin/batch-add", "Batch add"], ["/admin/autofill", "Auto fill from Etsy"], ["/admin/bundles", "Bundles"], ["/admin/listings", "Etsy listing map"]]],
+  ["Catalog", [["/admin/manage", "Mockups"], ["/admin/batch-add", "Batch add"], ["/admin/autofill", "Auto fill from Etsy"], ["/admin/bundles", "Bundles"], ["/admin/studio", "Studio templates"], ["/admin/listings", "Etsy listing map"]]],
   ["System", [["/admin/notifications", "Notifications"], ["/admin/settings", "Settings & plans"], ["/admin/audit", "Audit log"]]],
 ];
 
