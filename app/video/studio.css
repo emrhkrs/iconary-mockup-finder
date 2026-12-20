@@ -39,3 +39,19 @@
 .iv em{padding:5px 10px;background:#edf4ec;color:#305035;font:600 11px Arial;border-radius:24px;margin-right:auto}
 .iv .card textarea{height:146px;line-height:1.5;margin-bottom:12px}
 @media(max-width:790px){.iv nav{height:65px}.iv .access{display:flex;flex-direction:column;padding:24px 0;gap:28px}.iv .access form{width:100%}.iv .cover{width:100%;aspect-ratio:2;max-width:430px;padding:14px;background-position:center 42%}.iv .cover b{font-size:22px}.iv .brand{font-size:31px}.iv .cards{display:block}.iv .card{padding:18px}.iv .bar{flex-wrap:wrap}.iv .access h1{font-size:42px}}
+.iv .showcase{width:100%;min-width:0;max-width:580px}
+.iv .reel{position:relative;aspect-ratio:1;background:#ede7de;isolation:isolate;overflow:hidden;border-radius:24px;color:white}
+.iv .reel video,.iv .reel:before{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+.iv .reel:before{content:"";background:linear-gradient(transparent 65%,#221010aa);z-index:1;pointer-events:none}
+.iv .reel .tag,.iv .reel button,.iv .caption{position:absolute;z-index:2}
+.iv .reel .tag{left:5%;top:5%;background:#fffaf4ed;padding:7px 13px;border-radius:22px}
+.iv .reel button{right:5%;top:4%;width:42px;height:42px;padding:0;border-radius:50%;background:#292020a8}
+.iv .caption{display:flex;align-items:baseline;justify-content:space-between;bottom:4%;width:90%;left:5%;gap:8px;font:12px monospace}
+.iv .caption b{font:italic clamp(23px,3vw,38px) Georgia;overflow-wrap:anywhere}
+.iv .buy{display:block;text-align:center;padding:13px;border-radius:10px;color:#76293a;border:1px solid #76293a;margin:12px 0;font-weight:600}
+.iv .buy:hover{background:#fae9e8}
+.iv .choices{display:flex;overflow-x:auto;gap:8px;padding:10px 2px}
+.iv .choices button{flex:none;background:#fff;border:1px solid #ded7cf;color:#282422;padding:10px 16px;border-radius:24px}
+.iv .choices button[aria-pressed=true]{color:white;background:#76293a}
+@media(max-width:790px){.iv .showcase{max-width:380px}.iv .access{gap:22px}.iv .access label{margin-top:16px}}
+.iv .access .choices button{width:auto;margin:0}.iv .access .reel button{width:42px;margin:0}

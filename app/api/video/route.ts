@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (body.action === "list") {
       const videos = await db
         .from("video_mockups")
-        .select("id,video_id,title")
+        .select("id,video_id,title,settings")
         .eq("is_active", true)
         .order("video_id");
       const rows = await codes
@@ -93,16 +93,56 @@ export async function POST(req: NextRequest) {
       const files = await bucket.list(id);
       if (!files.data?.some((f) => f.name === "editor.html"))
         return fail("Upload " + id + "/editor.html first.");
-      const { error } = await db
-        .from("video_mockups")
-        .insert({
-          video_id: id,
-          title,
-          video_path: id + "/editor.html",
-          tracking_path: id + "/editor.html",
-          settings: { format: "embedded" },
-        });
+      const { error } = await db.from("video_mockups").insert({
+        video_id: id,
+        title,
+        video_path: id + "/editor.html",
+        tracking_path: id + "/editor.html",
+        settings: { format: "embedded" },
+      });
       if (error) return fail("Registration failed. Check video ID.");
+      return reply({ ok: true });
+    }
+    if (body.action === "preview") {
+      const { data: video, error } = await db
+        .from("video_mockups")
+        .select("id,video_id,settings")
+        .eq("id", body.video)
+        .eq("is_active", true)
+        .single();
+      if (error || !video) return fail("Unknown video");
+      const input = String(body.listing || "").trim();
+      const listing = /^\d{5,15}$/.test(input)
+        ? input
+        : input.match(
+            /^https:\/\/(?:www\.)?etsy\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?listing\/(\d{5,15})(?:[/?#]|$)/i,
+          )?.[1];
+      if (input && !listing)
+        return fail("Enter an Etsy listing URL or numeric ID.");
+      const settings = { ...video.settings, listing: listing || null };
+      if (body.preview) {
+        const bytes = Buffer.from(body.preview, "base64");
+        if (bytes.length > 3000000 || bytes.toString("ascii", 4, 8) !== "ftyp")
+          return fail("Use an MP4 up to 3 MB.");
+        const path =
+          "gallery/" +
+          video.video_id +
+          "-" +
+          randomBytes(12).toString("hex") +
+          ".mp4";
+        const result = await db.storage
+          .from("video-mockups")
+          .upload(path, bytes, { contentType: "video/mp4", upsert: false });
+        if (result.error) return fail("Preview upload failed.");
+        settings.previewPath = path;
+      }
+      if (!settings.previewPath && video.video_id !== "V001")
+        return fail("Upload a printed preview first.");
+      const saved = await db
+        .from("video_mockups")
+        .update({ settings })
+        .eq("id", video.id);
+      if (saved.error) throw saved.error;
       return reply({ ok: true });
     }
     if (body.action === "issue") {

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import "./studio.css";
+import Gallery from "./Gallery";
 import { styleEditor } from "./appearance";
 export default function Video() {
   const [html, setHtml] = useState(""),
@@ -24,21 +25,11 @@ export default function Video() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Etsy shop ↗
+          Etsy shop →
         </a>
       </nav>
       <div className="access">
-        <div
-          className="cover"
-          role="img"
-          aria-label="Sample design printed on a white Iced Latte T-shirt"
-        >
-          <span className="tag">Studio preview</span>
-          <div className="bar">
-            <b>Iced Latte</b>
-            <span>00:08　 /　 01</span>
-          </div>
-        </div>
+        <Gallery />
         <form
           onSubmit={async (e) => {
             e.preventDefault();
