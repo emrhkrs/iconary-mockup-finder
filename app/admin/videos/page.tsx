@@ -166,7 +166,7 @@ export default function Videos() {
                 </label>
                 <label>
                   Title
-                  <input name="title" required placeholder="Iced Latte" />
+                  <input name="title" required placeholder="White Oversized T-Shirt" />
                 </label>
                 <button disabled={busy}>Add to library ＋</button>
                 <p style={{ fontSize: 12 }}>

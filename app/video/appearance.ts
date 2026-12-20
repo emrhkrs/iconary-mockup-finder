@@ -22,5 +22,5 @@ section .row{margin:8px 0}
 footer{padding:0 4px 4px;font-variant-numeric:tabular-nums}
 @media(max-width:760px){main{display:block}header{height:64px}section{margin-bottom:12px;top:0;padding:8px}#movie{max-height:35dvh}footer button,#play{font-size:12px;padding:8px}footer{gap:4px}aside{padding:18px}}
 </style>`;
-  return html.replace("</style>", "</style>" + css);
+  return html.replace(/ICED LATTE\s*\/\s*01/gi, "WHITE OVERSIZED T-SHIRT  /  V001").replace("</style>", "</style>" + css);
 }
