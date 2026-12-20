@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import "../../video/studio.css";
+import Preview from "./Preview";
 type Video = { id: string; video_id: string; title: string };
 type Row = {
   id: string;
@@ -174,6 +175,11 @@ export default function Videos() {
                 </p>
               </form>
             </div>
+            <Preview
+              busy={busy}
+              videos={videos}
+              save={(fields) => run("preview", fields)}
+            />
             {copy && (
               <div className="card">
                 <h2>Customer message</h2>
