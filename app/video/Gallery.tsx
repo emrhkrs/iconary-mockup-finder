@@ -8,8 +8,8 @@ type Item = {
 };
 const first: Item = {
   slug: "V001",
-  title: "Iced Latte",
-  url: "/latte-preview.mp4",
+  title: "White Oversized T-Shirt",
+  url: "/V001-preview.mp4",
   listing: null,
 };
 export default function Gallery() {

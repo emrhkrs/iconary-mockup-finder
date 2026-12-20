@@ -22,10 +22,10 @@ export async function GET() {
       const id = v.settings?.listing;
       const url =
         signed?.find((f) => f.path === v.settings?.previewPath)?.signedUrl ||
-        (v.video_id === "V001" ? "/latte-preview.mp4" : null);
+        (v.video_id === "V001" ? "/V001-preview.mp4" : null);
       return {
         slug: v.video_id,
-        title: v.title,
+        title: v.video_id === "V001" ? "White Oversized T-Shirt" : v.title,
         url,
         listing: typeof id === "string" && /^\d{5,15}$/.test(id) ? id : null,
       };
