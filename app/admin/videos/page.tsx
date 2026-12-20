@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import "../../video/studio.css";
 type Video = { id: string; video_id: string; title: string };
 type Row = {
   id: string;
@@ -11,6 +12,7 @@ type Row = {
   video_devices: { count: number }[];
 };
 export default function Videos() {
+  const [search, filter] = useState("");
   const [password, pw] = useState(""),
     [videos, setVideos] = useState<Video[]>([]),
     [rows, setRows] = useState<Row[]>([]),
@@ -54,73 +56,136 @@ export default function Videos() {
       setBusy(false);
     }
   }
+  const recent = rows.filter((r) =>
+    [
+      r.order_number,
+      r.code_last_four,
+      videos.find((v) => v.id === r.video_id)?.video_id,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
   return (
-    <main className="min-h-screen bg-stone-100 text-stone-900 p-6">
-      <div className="max-w-4xl mx-auto space-y-5 [&_input]:border [&_select]:border [&_button]:bg-stone-800 [&_button]:text-white [&_button]:rounded-lg [&_button]:p-3 [&_input]:p-3 [&_select]:p-3 [&_form]:flex [&_form]:flex-wrap [&_form]:gap-3">
-        <h1 className="text-3xl font-bold">Iconary · Video Studio</h1>
-        <p role="status">{busy ? "Working…" : msg}</p>
+    <main className="iv">
+      <nav>
+        <span className="brand">iconary</span>
+        <a href="/admin">← Admin panel</a>
+      </nav>
+      <div
+        className="desk"
+        style={ready ? {} : { maxWidth: 460, paddingTop: "10vh" }}
+      >
+        <small>Store management</small>
+        <h1>
+          Video <i>Studio</i>
+        </h1>
+        <div role="status">{busy ? "Working…" : msg}</div>
         {!ready ? (
           <form
+            className="card"
             onSubmit={(e) => {
               e.preventDefault();
               run("list");
             }}
           >
-            <input
-              type="password"
-              required
-              placeholder="Admin password"
-              value={password}
-              onChange={(e) => pw(e.target.value)}
-            />
-            <button>Sign in</button>
+            <h2>Admin sign in</h2>
+            <label>
+              Password
+              <input
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => pw(e.target.value)}
+              />
+            </label>
+            <button disabled={busy}>Continue →</button>
           </form>
         ) : (
           <>
-            <h2>
-              Register a private template · video-mockups/V001/editor.html
-            </h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                run(
-                  "register",
-                  Object.fromEntries(new FormData(e.currentTarget)),
-                );
-              }}
-            >
-              <input required name="slug" placeholder="V001" />
-              <input required name="title" placeholder="Iced Latte" />
-              <button>Register video</button>
-            </form>
-            <h2>Issue a personal code</h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                run("issue", Object.fromEntries(new FormData(e.currentTarget)));
-              }}
-            >
-              <select name="video" required>
-                {videos.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.video_id} · {v.title}
-                  </option>
-                ))}
-              </select>
-              <input name="order" required placeholder="Etsy order number" />
-              <button disabled={busy || !videos.length}>Generate code</button>
-            </form>
+            <div className="bar">
+              <p>
+                {videos.length} active videos · {rows.length} recent codes
+              </p>
+              <button onClick={() => location.reload()}>Sign out</button>
+            </div>
+            <div className="cards">
+              <form
+                className="card"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(
+                    "issue",
+                    Object.fromEntries(new FormData(e.currentTarget)),
+                  );
+                }}
+              >
+                <h2>Issue access</h2>
+                <label>
+                  Video mockup
+                  <select name="video" required>
+                    {!videos.length && (
+                      <option value="">Register a video first</option>
+                    )}
+                    {videos.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.video_id} · {v.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Etsy order number
+                  <input
+                    required
+                    name="order"
+                    pattern="[0-9]{1,30}"
+                    placeholder="Order number"
+                  />
+                </label>
+                <button disabled={busy || !videos.length}>
+                  Generate code →
+                </button>
+              </form>
+              <form
+                className="card"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(
+                    "register",
+                    Object.fromEntries(new FormData(e.currentTarget)),
+                  );
+                }}
+              >
+                <h2>Register video</h2>
+                <label>
+                  Video ID
+                  <input name="slug" required placeholder="V001" />
+                </label>
+                <label>
+                  Title
+                  <input name="title" required placeholder="Iced Latte" />
+                </label>
+                <button disabled={busy}>Add to library ＋</button>
+                <p style={{ fontSize: 12 }}>
+                  Upload to video-mockups/V001/editor.html first. Replace V001
+                  with your video ID.
+                </p>
+              </form>
+            </div>
             {copy && (
-              <div className="bg-white p-5 space-y-3">
-                <p>Copy now. The full code cannot be retrieved later.</p>
-                <textarea readOnly value={copy} className="w-full h-36" />
+              <div className="card">
+                <h2>Customer message</h2>
+                <p>Copy now. The full code cannot be recovered later.</p>
+                <textarea aria-label="Customer message" readOnly value={copy} />
                 <button
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(copy);
                       status("Copied");
                     } catch {
-                      status("Select and copy the message manually.");
+                      status("Select and copy manually.");
                     }
                   }}
                 >
@@ -128,33 +193,73 @@ export default function Videos() {
                 </button>
               </div>
             )}
-            <h2>Latest 100 codes</h2>
-            {rows.map((r) => (
-              <div
-                key={r.id}
-                className="flex flex-wrap items-center gap-3 bg-white p-3"
-              >
-                <span>
-                  #{r.order_number} ·{" "}
-                  {videos.find((v) => v.id === r.video_id)?.video_id} · …
-                  {r.code_last_four} · {r.video_devices[0]?.count}/2 browsers ·{" "}
-                  {r.usage_count} opens
-                </span>
-                {r.is_active
-                  ? ["reset", "revoke"].map((a) => (
+            <div className="card">
+              <div className="bar">
+                <h2>Recent access codes</h2>
+                <input
+                  style={{ maxWidth: 320, marginBottom: 16 }}
+                  placeholder="Search last 100 by order, video or suffix"
+                  aria-label="Search codes"
+                  value={search}
+                  onChange={(e) => filter(e.target.value)}
+                />
+              </div>
+              {!recent.length && (
+                <p>
+                  {rows.length
+                    ? "No matching codes."
+                    : "Your first access code will appear here."}
+                </p>
+              )}
+              {recent.map((r) => (
+                <div key={r.id} className="code">
+                  <b>#{r.order_number}</b>
+                  <span>
+                    {videos.find((v) => v.id === r.video_id)?.video_id} · …
+                    {r.code_last_four}
+                  </span>
+                  <span>
+                    {r.video_devices[0]?.count}/2 browsers · {r.usage_count}{" "}
+                    opens
+                  </span>
+                  <em
+                    style={
+                      r.is_active
+                        ? {}
+                        : { color: "#76293a", background: "#f8eeee" }
+                    }
+                  >
+                    {r.is_active
+                      ? r.usage_count
+                        ? "Active"
+                        : "Unused"
+                      : "Revoked"}
+                  </em>
+                  {r.is_active &&
+                    ["reset", "revoke"].map((a) => (
                       <button
+                        disabled={busy}
                         key={a}
                         onClick={() => {
-                          if (confirm(a + " for order " + r.order_number + "?"))
+                          if (
+                            confirm(
+                              (a === "reset"
+                                ? "Reset browsers"
+                                : "Revoke access") +
+                                " for order " +
+                                r.order_number +
+                                "?",
+                            )
+                          )
                             run(a, { id: r.id });
                         }}
                       >
                         {a === "reset" ? "Reset browsers" : "Revoke"}
                       </button>
-                    ))
-                  : "Revoked"}
-              </div>
-            ))}
+                    ))}
+                </div>
+              ))}
+            </div>
           </>
         )}
       </div>
