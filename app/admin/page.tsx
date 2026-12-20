@@ -14,6 +14,7 @@ export default function AdminPage() {
 
         <p className="mt-3 max-w-2xl text-sm font-semibold leading-6 text-stone-600">
           Manage your mockup library tools from here.
+          <Link className="ml-3 underline" href="/admin/videos">Video Studio →</Link>
         </p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
